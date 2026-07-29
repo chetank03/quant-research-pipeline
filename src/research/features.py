@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 
@@ -15,6 +16,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     feats["mean_reversion_z"] = (close - ma20) / std20
 
     feats["realized_vol_20"] = close.pct_change().rolling(20).std()
-    feats["dollar_volume"] = close * volume
+    feats["log_dollar_volume"] = np.log1p(close * volume)
 
     return feats
