@@ -60,6 +60,30 @@ def test_log_paper_trade_handles_preexisting_empty_log_file(tmp_path):
     assert second["pnl"] == pytest.approx(0.495)
 
 
+def test_log_paper_trade_skips_duplicate_same_day_rerun(tmp_path):
+    log_path = tmp_path / "paper_log.csv"
+
+    first = run_daily.log_paper_trade(
+        "TEST", "2024-01-01", predicted_return=0.01, price=100.0, volume=1000.0, log_path=log_path
+    )
+    rerun = run_daily.log_paper_trade(
+        "TEST", "2024-01-01", predicted_return=0.01, price=100.0, volume=1000.0, log_path=log_path
+    )
+    assert rerun == first
+
+    with open(log_path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 1
+
+    # A different date for the same ticker must still append normally.
+    run_daily.log_paper_trade(
+        "TEST", "2024-01-02", predicted_return=-0.01, price=101.0, volume=1000.0, log_path=log_path
+    )
+    with open(log_path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 2
+
+
 def test_log_paper_trade_keeps_positions_isolated_per_ticker(tmp_path):
     log_path = tmp_path / "paper_log.csv"
 

@@ -12,12 +12,16 @@ def score_to_signal(predicted_return, threshold=0.0):
     return 0.0
 
 
-def _read_last_state(log_path, ticker):
+def _read_ticker_rows(log_path, ticker):
     log_path = Path(log_path)
     if not log_path.exists() or log_path.stat().st_size == 0:
-        return None
+        return []
     with open(log_path, newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["ticker"] == ticker]
+        return [r for r in csv.DictReader(f) if r["ticker"] == ticker]
+
+
+def _read_last_state(log_path, ticker):
+    rows = _read_ticker_rows(log_path, ticker)
     if not rows:
         return None
     last = rows[-1]
@@ -27,6 +31,19 @@ def _read_last_state(log_path, ticker):
 def log_paper_trade(
     ticker, date, predicted_return, price, volume, log_path, fee_bps=5.0, participation_rate=1.0
 ):
+    existing = _read_ticker_rows(log_path, ticker)
+    already_logged = next((r for r in existing if r["date"] == date), None)
+    if already_logged is not None:
+        return {
+            "date": already_logged["date"],
+            "ticker": already_logged["ticker"],
+            "predicted_return": float(already_logged["predicted_return"]),
+            "price": float(already_logged["price"]),
+            "position": float(already_logged["position"]),
+            "pnl": float(already_logged["pnl"]),
+            "cost": float(already_logged["cost"]),
+        }
+
     prior = _read_last_state(log_path, ticker)
     prev_position, prev_price = prior if prior is not None else (0.0, price)
 
