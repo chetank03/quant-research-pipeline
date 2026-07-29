@@ -1,0 +1,9 @@
+pandas
+numpy
+yfinance
+scikit-learn
+pyarrow
+pybind11
+setuptools
+streamlit
+pytest
