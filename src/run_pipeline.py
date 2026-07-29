@@ -27,13 +27,17 @@ def build_dataset(ticker):
     return prices, combined, X, y
 
 
+TRAIN_WINDOW = 252
+TEST_WINDOW = 20
+
+
 def run_for_ticker(ticker):
     prices, combined, X, y = build_dataset(ticker)
-    if len(y) < 40:
+    if len(y) < TRAIN_WINDOW + TEST_WINDOW:
         print(f"{ticker}: not enough history, skipping")
         return
 
-    preds = train.walk_forward_predict(X, y, "ridge", train_size=len(y) - 20, test_size=20)
+    preds = train.walk_forward_predict(X, y, "ridge", train_size=TRAIN_WINDOW, test_size=TEST_WINDOW)
 
     window = combined.index[-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
