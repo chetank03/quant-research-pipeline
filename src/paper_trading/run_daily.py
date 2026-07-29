@@ -46,7 +46,7 @@ def log_paper_trade(
     }
 
     log_path = Path(log_path)
-    write_header = not log_path.exists()
+    write_header = not log_path.exists() or log_path.stat().st_size == 0
     with open(log_path, "a", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=row.keys())
         if write_header:
