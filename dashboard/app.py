@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -25,7 +26,7 @@ else:
     st.line_chart(attribution.max_drawdown(cumulative))
 
     st.subheader("Signal Decay (predicted vs realized correlation)")
-    df["realized_return"] = df["pnl"] / df["position"].replace(0, pd.NA)
+    df["realized_return"] = df["pnl"] / df["position"].replace(0, np.nan)
     st.line_chart(
         attribution.signal_decay(df["predicted_return"], df["realized_return"], window=20)
     )
