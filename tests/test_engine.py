@@ -49,7 +49,7 @@ def test_simulate_fills_marks_to_market_against_initial_price():
 
 
 def test_simulate_fills_rejects_mismatched_lengths():
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         alpha_engine.simulate_fills(
             signal=[1.0, -1.0],
             prices=[100.0],
