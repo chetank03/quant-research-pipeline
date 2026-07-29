@@ -10,6 +10,16 @@ def test_walk_forward_splits_never_leak_future():
         assert train_idx.max() < test_idx.min()
 
 
+def test_walk_forward_splits_always_covers_the_tail():
+    # 1194 - 252 = 942, not a multiple of 20, so the fixed-step loop alone
+    # would leave the most recent rows without a fold (see run_pipeline's
+    # real SPY data: len(y)=1194, train=252, test=20).
+    splits = list(train.walk_forward_splits(n_samples=1194, train_size=252, test_size=20))
+    last_train_idx, last_test_idx = splits[-1]
+    assert last_test_idx.max() == 1193
+    assert last_train_idx.max() < last_test_idx.min()
+
+
 def test_walk_forward_predict_fills_test_windows():
     rng = np.random.default_rng(0)
     X = rng.normal(size=(50, 3))
