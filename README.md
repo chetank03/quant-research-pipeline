@@ -1,0 +1,56 @@
+# quant-research-pipeline
+
+A quant research pipeline covering data ingestion, feature engineering,
+walk-forward-validated model training, a C++/pybind11 execution simulator,
+execution-method comparison (immediate/TWAP/VWAP), a daily paper-trading
+loop, and a performance-attribution dashboard.
+
+## Tech stack
+
+- Python (pandas, numpy, scikit-learn, yfinance)
+- C++ execution simulator exposed to Python via pybind11 (`alpha_engine`)
+- Streamlit for the attribution dashboard
+- pytest for tests
+
+## Setup
+
+```
+pip install -r requirements.txt
+python setup.py build_ext --inplace
+```
+
+The C++ extension requires Python 3.10+. A pybind11/scikit-learn ABI conflict
+has been observed on Python 3.9 on this machine: importing `sklearn` before
+importing the built `alpha_engine` extension in the same process segfaults
+the interpreter. `python_requires=">=3.10"` in `setup.py` documents this for
+`pip install`, but it does not stop someone from invoking
+`python3.9 setup.py build_ext --inplace` directly, nor does it reorder
+imports for you elsewhere - if you add new entry points, import anything
+that pulls in `alpha_engine` (`src.execution.compare`,
+`src.paper_trading.run_daily`) before anything that pulls in `sklearn`
+(`src.research.train`).
+
+## Tests
+
+```
+pytest
+```
+
+## Running the full pipeline
+
+```
+python -m src.run_pipeline
+```
+
+This ingests daily data for a fixed ticker list, builds features, trains a
+walk-forward Ridge model, compares execution modes, and appends a paper
+trade to `data/paper_log.csv`.
+
+## Dashboard
+
+```
+streamlit run dashboard/app.py
+```
+
+Reads `data/paper_log.csv` and shows cumulative P&L, rolling Sharpe,
+drawdown, and signal decay.
