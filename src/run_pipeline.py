@@ -1,0 +1,66 @@
+from pathlib import Path
+
+import numpy as np
+
+# alpha_engine (via compare/run_daily) must be imported before sklearn (via
+# train) - on this machine's Python 3.9 build, loading sklearn first and then
+# importing the alpha_engine pybind11 extension segfaults the interpreter
+# (reproducible ABI/DLL-load-order conflict, not fixed by python_requires
+# alone since that only guards `pip install`, not direct interpreter use).
+from src.execution import compare
+from src.paper_trading import run_daily
+from src.research import ingest, features, train
+
+TICKERS = ["SPY", "QQQ", "AAPL", "MSFT"]
+LOG_PATH = Path(__file__).resolve().parents[1] / "data" / "paper_log.csv"
+
+
+def build_dataset(ticker):
+    ingest.cache_daily(ticker)
+    prices = ingest.load_daily(ticker)
+    feats = features.build_features(prices)
+    target = prices["Close"].pct_change().shift(-1).rename("target")
+
+    combined = feats.join(target).dropna()
+    X = combined.drop(columns=["target"]).to_numpy()
+    y = combined["target"].to_numpy()
+    return prices, combined, X, y
+
+
+def run_for_ticker(ticker):
+    prices, combined, X, y = build_dataset(ticker)
+    if len(y) < 40:
+        print(f"{ticker}: not enough history, skipping")
+        return
+
+    preds = train.walk_forward_predict(X, y, "ridge", train_size=len(y) - 20, test_size=20)
+
+    window = combined.index[-20:]
+    sample_prices = prices.loc[window, "Close"].tolist()
+    sample_volumes = prices.loc[window, "Volume"].tolist()
+    sample_signal = np.sign(preds[-20:]).tolist()
+    intraday_curve = [30, 15, 10, 15, 30]
+
+    comparison = compare.compare_execution_modes(
+        sample_signal, sample_prices, sample_volumes, intraday_curve
+    )
+    print(f"\n{ticker} execution comparison:\n{comparison}")
+
+    last_date = combined.index[-1]
+    last_price = float(prices.loc[last_date, "Close"])
+    last_volume = float(prices.loc[last_date, "Volume"])
+    last_prediction = float(preds[-1])
+
+    row = run_daily.log_paper_trade(
+        ticker, str(last_date.date()), last_prediction, last_price, last_volume, LOG_PATH
+    )
+    print(f"{ticker} paper trade logged: {row}")
+
+
+def main():
+    for ticker in TICKERS:
+        run_for_ticker(ticker)
+
+
+if __name__ == "__main__":
+    main()
