@@ -17,6 +17,10 @@ if not LOG_PATH.exists():
 else:
     df = pd.read_csv(LOG_PATH, parse_dates=["date"]).set_index("date")
 
+    if "price" not in df.columns:
+        st.error("Log file is from an older schema (missing 'price' column) — delete data/paper_log.csv and re-run the pipeline.")
+        st.stop()
+
     tickers = sorted(df["ticker"].unique())
     selected = st.selectbox("Ticker", tickers) if len(tickers) > 1 else tickers[0]
     df = df[df["ticker"] == selected]
