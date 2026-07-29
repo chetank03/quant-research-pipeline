@@ -29,6 +29,7 @@ def build_dataset(ticker):
 
 TRAIN_WINDOW = 252
 TEST_WINDOW = 20
+ORDER_PCT_OF_VOLUME = 0.02
 
 
 def run_for_ticker(ticker):
@@ -42,7 +43,7 @@ def run_for_ticker(ticker):
     window = combined.index[-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
     sample_volumes = prices.loc[window, "Volume"].tolist()
-    sample_signal = np.sign(preds[-20:]).tolist()
+    sample_signal = (np.sign(preds[-20:]) * np.array(sample_volumes) * ORDER_PCT_OF_VOLUME).tolist()
     intraday_curve = [30, 15, 10, 15, 30]
 
     comparison = compare.compare_execution_modes(
