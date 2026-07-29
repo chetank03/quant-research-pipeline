@@ -37,5 +37,5 @@ else:
     st.line_chart(attribution.max_drawdown(cumulative))
 
     st.subheader("Signal Decay (predicted vs realized correlation)")
-    realized_return = df["price"].pct_change()
+    realized_return = df["price"].pct_change().shift(-1)
     st.line_chart(attribution.signal_decay(df["predicted_return"], realized_return, window=20))
