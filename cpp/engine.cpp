@@ -24,6 +24,14 @@ py::dict simulate_fills(
         throw std::invalid_argument("signal, prices, and volumes must be the same length");
     }
 
+    if (n == 0) {
+        py::dict result;
+        result["position"] = std::vector<double>{};
+        result["pnl"] = std::vector<double>{};
+        result["cost"] = std::vector<double>{};
+        return result;
+    }
+
     std::vector<double> weights = slice_weights.empty()
         ? std::vector<double>{1.0}
         : slice_weights;

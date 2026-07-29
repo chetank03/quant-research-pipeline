@@ -59,3 +59,13 @@ def test_simulate_fills_rejects_mismatched_lengths():
             fee_bps=0.0,
             participation_rate=0.0,
         )
+
+
+def test_simulate_fills_handles_empty_input():
+    result = alpha_engine.simulate_fills(
+        signal=[], prices=[], volumes=[], slice_weights=[], curve_shares=[],
+        fee_bps=5.0, participation_rate=1.0,
+    )
+    assert result["position"] == []
+    assert result["pnl"] == []
+    assert result["cost"] == []
