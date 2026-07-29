@@ -16,6 +16,11 @@ if not LOG_PATH.exists():
     st.warning("No paper trading log yet. Run src/paper_trading/run_daily.py first.")
 else:
     df = pd.read_csv(LOG_PATH, parse_dates=["date"]).set_index("date")
+
+    tickers = sorted(df["ticker"].unique())
+    selected = st.selectbox("Ticker", tickers) if len(tickers) > 1 else tickers[0]
+    df = df[df["ticker"] == selected]
+
     cumulative = attribution.cumulative_pnl(df["pnl"])
 
     st.subheader("Cumulative P&L")

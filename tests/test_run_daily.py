@@ -58,3 +58,15 @@ def test_log_paper_trade_handles_preexisting_empty_log_file(tmp_path):
     )
     assert second["cost"] == pytest.approx(0.505)
     assert second["pnl"] == pytest.approx(0.495)
+
+
+def test_log_paper_trade_keeps_positions_isolated_per_ticker(tmp_path):
+    log_path = tmp_path / "paper_log.csv"
+
+    run_daily.log_paper_trade("AAA", "2024-01-01", predicted_return=0.01, price=100.0, volume=1000.0, log_path=log_path)
+    bbb_first = run_daily.log_paper_trade("BBB", "2024-01-01", predicted_return=0.01, price=500.0, volume=1000.0, log_path=log_path)
+
+    # BBB's first-ever entry must not inherit AAA's position/price — it should
+    # behave as if it were BBB's own first call (prev_position=0, prev_price=500.0).
+    assert bbb_first["position"] == 1.0
+    assert bbb_first["pnl"] == pytest.approx(-0.75)

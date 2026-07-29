@@ -12,12 +12,12 @@ def score_to_signal(predicted_return, threshold=0.0):
     return 0.0
 
 
-def _read_last_state(log_path):
+def _read_last_state(log_path, ticker):
     log_path = Path(log_path)
     if not log_path.exists() or log_path.stat().st_size == 0:
         return None
     with open(log_path, newline="") as f:
-        rows = list(csv.DictReader(f))
+        rows = [r for r in csv.DictReader(f) if r["ticker"] == ticker]
     if not rows:
         return None
     last = rows[-1]
@@ -27,7 +27,7 @@ def _read_last_state(log_path):
 def log_paper_trade(
     ticker, date, predicted_return, price, volume, log_path, fee_bps=5.0, participation_rate=1.0
 ):
-    prior = _read_last_state(log_path)
+    prior = _read_last_state(log_path, ticker)
     prev_position, prev_price = prior if prior is not None else (0.0, price)
 
     signal = score_to_signal(predicted_return)
