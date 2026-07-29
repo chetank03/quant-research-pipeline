@@ -15,19 +15,21 @@ def _vwap_weights(intraday_volume_curve):
 def compare_execution_modes(
     signal, prices, volumes, intraday_volume_curve, fee_bps=5.0, participation_rate=1.0
 ):
+    real_curve_shares = _vwap_weights(intraday_volume_curve)
     modes = {
-        "immediate": [],
-        "twap": _twap_weights(),
-        "vwap": _vwap_weights(intraday_volume_curve),
+        "immediate": ([], []),
+        "twap": (_twap_weights(), real_curve_shares),
+        "vwap": (real_curve_shares, real_curve_shares),
     }
 
     rows = []
-    for name, weights in modes.items():
+    for name, (weights, shares) in modes.items():
         result = alpha_engine.simulate_fills(
             signal=list(signal),
             prices=list(prices),
             volumes=list(volumes),
             slice_weights=weights,
+            curve_shares=shares,
             fee_bps=fee_bps,
             participation_rate=participation_rate,
         )
