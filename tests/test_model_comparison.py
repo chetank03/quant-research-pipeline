@@ -16,19 +16,6 @@ def test_information_coefficient_ignores_nan_predictions():
     assert train.information_coefficient(preds, actual) == pytest.approx(1.0)
 
 
-def test_compare_models_returns_ic_and_predictions_for_each_model():
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(80, 3))
-    y = rng.normal(size=80)
-
-    results = train.compare_models(X, y, train_size=40, test_size=20)
-
-    assert set(results.keys()) == {"ridge", "gbrt"}
-    for name, r in results.items():
-        assert "ic" in r and "preds" in r
-        assert len(r["preds"]) == 80
-
-
 def test_ic_significance_is_low_p_for_strong_rank_correlation():
     rng = np.random.default_rng(0)
     actual = rng.normal(size=200)

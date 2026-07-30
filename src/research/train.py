@@ -84,11 +84,3 @@ def select_hyperparameters(X, y, model_name, train_size, test_size):
         if not np.isnan(ic) and ic > best_ic:
             best_ic, best_params = ic, params
     return best_params
-
-
-def compare_models(X, y, train_size, test_size):
-    results = {}
-    for name in MODELS:
-        preds = walk_forward_predict(X, y, name, train_size, test_size)
-        results[name] = {"ic": information_coefficient(preds, y), "preds": preds}
-    return results
