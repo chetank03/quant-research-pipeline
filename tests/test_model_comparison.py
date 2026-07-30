@@ -27,3 +27,24 @@ def test_compare_models_returns_ic_and_predictions_for_each_model():
     for name, r in results.items():
         assert "ic" in r and "preds" in r
         assert len(r["preds"]) == 80
+
+
+def test_ic_significance_is_low_p_for_strong_rank_correlation():
+    rng = np.random.default_rng(0)
+    actual = rng.normal(size=200)
+    preds = actual + rng.normal(scale=0.01, size=200)
+
+    result = train.ic_significance(preds, actual, n_permutations=200, seed=1)
+
+    assert result["ic"] > 0.9
+    assert result["p_value"] < 0.05
+
+
+def test_ic_significance_reports_high_p_for_unrelated_series():
+    rng = np.random.default_rng(2)
+    actual = rng.normal(size=200)
+    preds = rng.normal(size=200)
+
+    result = train.ic_significance(preds, actual, n_permutations=200, seed=3)
+
+    assert result["p_value"] > 0.1

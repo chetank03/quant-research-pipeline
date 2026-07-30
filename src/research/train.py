@@ -47,6 +47,28 @@ def information_coefficient(preds, actual):
     return predicted[valid].rank().corr(realized[valid].rank())
 
 
+def ic_significance(preds, actual, n_permutations=1000, seed=0):
+    predicted = pd.Series(preds)
+    realized = pd.Series(actual)
+    valid = predicted.notna() & realized.notna()
+    if valid.sum() < 2:
+        return {"ic": np.nan, "p_value": np.nan}
+
+    predicted_ranks = predicted[valid].rank().to_numpy()
+    realized_values = realized[valid].to_numpy()
+    observed_ic = pd.Series(predicted_ranks).corr(pd.Series(realized_values).rank())
+
+    rng = np.random.default_rng(seed)
+    extreme_count = 0
+    for _ in range(n_permutations):
+        shuffled = rng.permutation(realized_values)
+        permuted_ic = pd.Series(predicted_ranks).corr(pd.Series(shuffled).rank())
+        if abs(permuted_ic) >= abs(observed_ic):
+            extreme_count += 1
+
+    return {"ic": observed_ic, "p_value": extreme_count / n_permutations}
+
+
 def compare_models(X, y, train_size, test_size):
     results = {}
     for name in MODELS:
