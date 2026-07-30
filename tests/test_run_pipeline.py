@@ -8,10 +8,10 @@ from src import run_pipeline
 
 
 def test_run_for_ticker_completes_and_logs_a_trade(tmp_path, monkeypatch):
-    idx = pd.date_range("2024-01-01", periods=400, freq="D")
+    idx = pd.date_range("2024-01-01", periods=700, freq="D")
     rng = np.random.default_rng(0)
-    close = pd.Series(100 + rng.normal(size=400).cumsum(), index=idx)
-    volume = pd.Series(rng.integers(1000, 5000, size=400), index=idx)
+    close = pd.Series(100 + rng.normal(size=700).cumsum(), index=idx)
+    volume = pd.Series(rng.integers(1000, 5000, size=700), index=idx)
     df = pd.DataFrame({"Close": close, "Volume": volume})
 
     monkeypatch.setattr(ingest, "cache_daily", lambda ticker: None)

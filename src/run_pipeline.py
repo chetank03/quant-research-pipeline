@@ -29,6 +29,7 @@ def build_dataset(ticker):
 
 TRAIN_WINDOW = 252
 TEST_WINDOW = 20
+MIN_ROWS = 2 * (TRAIN_WINDOW + TEST_WINDOW)
 ORDER_PCT_OF_VOLUME = 0.02
 
 
@@ -46,18 +47,50 @@ def build_intraday_curve(ticker):
 
 def run_for_ticker(ticker):
     prices, combined, X, y = build_dataset(ticker)
-    if len(y) < TRAIN_WINDOW + TEST_WINDOW:
+    if len(y) < MIN_ROWS:
         print(f"{ticker}: not enough history, skipping")
         return
 
-    results = train.compare_models(X, y, TRAIN_WINDOW, TEST_WINDOW)
-    scored = {name: r["ic"] for name, r in results.items()}
-    best_model = max(scored, key=lambda name: scored[name] if not np.isnan(scored[name]) else -np.inf)
-    preds = results[best_model]["preds"]
-    rounded_scores = {name: round(ic, 4) for name, ic in scored.items()}
-    print(f"{ticker} model comparison (IC): {rounded_scores} -> using {best_model}")
+    split_point = len(y) // 2
+    X_tune, y_tune = X[:split_point], y[:split_point]
+    X_eval, y_eval = X[split_point:], y[split_point:]
 
-    window = combined.index[-20:]
+    best_params = {
+        name: train.select_hyperparameters(X_tune, y_tune, name, TRAIN_WINDOW, TEST_WINDOW)
+        for name in train.MODELS
+    }
+
+    eval_results = {}
+    for name in train.MODELS:
+        preds = train.walk_forward_predict(
+            X_eval, y_eval, name, TRAIN_WINDOW, TEST_WINDOW, **best_params[name]
+        )
+        sig = train.ic_significance(preds, y_eval)
+        eval_results[name] = {
+            "ic": sig["ic"],
+            "p_value": sig["p_value"],
+            "preds": preds,
+            "params": best_params[name],
+        }
+
+    scored = {name: r["ic"] for name, r in eval_results.items()}
+    best_model = max(scored, key=lambda name: scored[name] if not np.isnan(scored[name]) else -np.inf)
+    preds = eval_results[best_model]["preds"]
+
+    summary = {
+        name: {
+            "ic": round(r["ic"], 4) if not np.isnan(r["ic"]) else r["ic"],
+            "p": round(r["p_value"], 3) if not np.isnan(r["p_value"]) else r["p_value"],
+            "params": r["params"],
+        }
+        for name, r in eval_results.items()
+    }
+    print(f"{ticker} model comparison: {summary} -> using {best_model}")
+    best_p = eval_results[best_model]["p_value"]
+    if np.isnan(best_p) or best_p > 0.05:
+        print(f"{ticker}: selected model's IC is not statistically significant at p<0.05")
+
+    window = combined.index[split_point:][-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
     sample_volumes = prices.loc[window, "Volume"].tolist()
     sample_signal = (np.sign(preds[-20:]) * np.array(sample_volumes) * ORDER_PCT_OF_VOLUME).tolist()
