@@ -16,7 +16,9 @@ LOG_PATH = Path(__file__).resolve().parents[1] / "data" / "paper_log.csv"
 
 
 def build_dataset(ticker):
-    ingest.cache_daily(ticker)
+    daily_path = ingest.DATA_DIR / "daily" / f"{ticker}.parquet"
+    if not daily_path.exists():
+        ingest.cache_daily(ticker)
     prices = ingest.load_daily(ticker)
     feats = features.build_features(prices)
     target = prices["Close"].pct_change().shift(-1).rename("target")
