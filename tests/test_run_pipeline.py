@@ -18,6 +18,7 @@ def test_run_for_ticker_completes_and_logs_a_trade(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest, "load_daily", lambda ticker: df)
     log_path = tmp_path / "paper_log.csv"
     monkeypatch.setattr(run_pipeline, "LOG_PATH", log_path)
+    monkeypatch.setattr(run_pipeline, "build_intraday_curve", lambda ticker: [30, 15, 10, 15, 30])
 
     run_pipeline.run_for_ticker("TEST")
 
