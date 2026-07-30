@@ -89,8 +89,11 @@ def run_for_ticker(ticker):
     }
     print(f"{ticker} model comparison: {summary} -> using {best_model}")
     best_p = eval_results[best_model]["p_value"]
+    best_ic = eval_results[best_model]["ic"]
     if np.isnan(best_p) or best_p > 0.05:
         print(f"{ticker}: selected model's IC is not statistically significant at p<0.05")
+    elif best_ic < 0:
+        print(f"{ticker}: selected model's IC is significantly NEGATIVE - the signal is anti-predictive, not tradable as-is")
 
     window = combined.index[split_point:][-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
