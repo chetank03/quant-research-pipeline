@@ -36,8 +36,8 @@ def build_intraday_curve(ticker):
     try:
         ingest.cache_intraday(ticker)
         intraday_df = ingest.load_intraday(ticker)
-        if intraday_df.empty:
-            raise ValueError("empty intraday data")
+        if intraday_df.empty or not intraday_df["Volume"].sum():
+            raise ValueError("empty or all-zero intraday volume")
         return intraday.build_volume_curve(intraday_df, n_buckets=5)
     except Exception as exc:
         print(f"{ticker}: intraday fetch failed ({exc}), falling back to a U-shaped curve")
