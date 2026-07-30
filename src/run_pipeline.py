@@ -30,7 +30,7 @@ def build_dataset(ticker):
 TRAIN_WINDOW = 252
 TEST_WINDOW = 20
 MIN_ROWS = 2 * (TRAIN_WINDOW + TEST_WINDOW)
-ORDER_PCT_OF_VOLUME = 0.02
+ORDER_PCT_OF_VOLUME = 0.001
 
 
 def build_intraday_curve(ticker):
