@@ -45,7 +45,20 @@ python -m src.run_pipeline
 This ingests daily data for a fixed ticker list, builds features, compares
 Ridge and GBRT via walk-forward Information Coefficient and uses the
 better model per ticker, compares execution modes, and appends a paper
-trade to `data/paper_log.csv`.
+trade to `data/paper_log.csv`. Each ticker's daily bars are fetched from
+yfinance once and cached to `data/daily/<ticker>.parquet`; subsequent runs
+reuse that cached snapshot rather than re-fetching, so reported IC and
+p-values stay reproducible across runs. Delete a ticker's parquet file to
+force a fresh fetch.
+
+Each ticker's history is split in half: Ridge's and GBRT's hyperparameters
+are selected by walk-forward IC on the first (tuning) half, and the IC
+and permutation-test p-value reported for the winning model are computed
+only on the second (evaluation) half, which also drives the trading
+signal used for the paper trade. The execution-comparison table caps how
+much of a day's volume an immediate single-clip trade can realistically
+access, instead of assuming it can absorb an arbitrarily large clip at
+one price.
 
 ## Dashboard
 

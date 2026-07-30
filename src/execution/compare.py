@@ -12,22 +12,27 @@ def _vwap_weights(intraday_volume_curve):
     return [v / total for v in intraday_volume_curve]
 
 
+IMMEDIATE_LIQUIDITY_FRACTION = 0.05
+
+
 def compare_execution_modes(
     signal, prices, volumes, intraday_volume_curve, fee_bps=5.0, participation_rate=1.0
 ):
     real_curve_shares = _vwap_weights(intraday_volume_curve)
+    scaled_immediate_volumes = [v * IMMEDIATE_LIQUIDITY_FRACTION for v in volumes]
+
     modes = {
-        "immediate": ([], []),
-        "twap": (_twap_weights(), real_curve_shares),
-        "vwap": (real_curve_shares, real_curve_shares),
+        "immediate": ([], [], scaled_immediate_volumes),
+        "twap": (_twap_weights(), real_curve_shares, list(volumes)),
+        "vwap": (real_curve_shares, real_curve_shares, list(volumes)),
     }
 
     rows = []
-    for name, (weights, shares) in modes.items():
+    for name, (weights, shares, mode_volumes) in modes.items():
         result = alpha_engine.simulate_fills(
             signal=list(signal),
             prices=list(prices),
-            volumes=list(volumes),
+            volumes=mode_volumes,
             slice_weights=weights,
             curve_shares=shares,
             fee_bps=fee_bps,

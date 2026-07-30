@@ -2,10 +2,17 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 MODELS = {
-    "ridge": lambda: Ridge(alpha=1.0),
-    "gbrt": lambda: GradientBoostingRegressor(random_state=0),
+    "ridge": lambda alpha=1.0: make_pipeline(StandardScaler(), Ridge(alpha=alpha)),
+    "gbrt": lambda max_depth=3: GradientBoostingRegressor(max_depth=max_depth, random_state=0),
+}
+
+PARAM_GRIDS = {
+    "ridge": [{"alpha": a} for a in [0.1, 1.0, 10.0]],
+    "gbrt": [{"max_depth": d} for d in [2, 3, 4]],
 }
 
 
@@ -29,10 +36,10 @@ def walk_forward_splits(n_samples, train_size, test_size):
         yield train_idx, test_idx
 
 
-def walk_forward_predict(X, y, model_name, train_size, test_size):
+def walk_forward_predict(X, y, model_name, train_size, test_size, **model_params):
     preds = np.full(len(y), np.nan)
     for train_idx, test_idx in walk_forward_splits(len(y), train_size, test_size):
-        model = MODELS[model_name]()
+        model = MODELS[model_name](**model_params)
         model.fit(X[train_idx], y[train_idx])
         preds[test_idx] = model.predict(X[test_idx])
     return preds
@@ -47,9 +54,33 @@ def information_coefficient(preds, actual):
     return predicted[valid].rank().corr(realized[valid].rank())
 
 
-def compare_models(X, y, train_size, test_size):
-    results = {}
-    for name in MODELS:
-        preds = walk_forward_predict(X, y, name, train_size, test_size)
-        results[name] = {"ic": information_coefficient(preds, y), "preds": preds}
-    return results
+def ic_significance(preds, actual, n_permutations=1000, seed=0):
+    predicted = pd.Series(preds)
+    realized = pd.Series(actual)
+    valid = predicted.notna() & realized.notna()
+    if valid.sum() < 2:
+        return {"ic": np.nan, "p_value": np.nan}
+
+    predicted_ranks = predicted[valid].rank().to_numpy()
+    realized_values = realized[valid].to_numpy()
+    observed_ic = pd.Series(predicted_ranks).corr(pd.Series(realized_values).rank())
+
+    rng = np.random.default_rng(seed)
+    extreme_count = 0
+    for _ in range(n_permutations):
+        shuffled = rng.permutation(realized_values)
+        permuted_ic = pd.Series(predicted_ranks).corr(pd.Series(shuffled).rank())
+        if abs(permuted_ic) >= abs(observed_ic):
+            extreme_count += 1
+
+    return {"ic": observed_ic, "p_value": (extreme_count + 1) / (n_permutations + 1)}
+
+
+def select_hyperparameters(X, y, model_name, train_size, test_size):
+    best_params, best_ic = PARAM_GRIDS[model_name][0], -np.inf
+    for params in PARAM_GRIDS[model_name]:
+        preds = walk_forward_predict(X, y, model_name, train_size, test_size, **params)
+        ic = information_coefficient(preds, y)
+        if not np.isnan(ic) and ic > best_ic:
+            best_ic, best_params = ic, params
+    return best_params
