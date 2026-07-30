@@ -12,3 +12,8 @@ def test_select_hyperparameters_picks_the_best_candidate():
     best = train.select_hyperparameters(X, y, "ridge", train_size=60, test_size=20)
 
     assert best == {"alpha": 0.1}
+
+
+def test_ridge_model_includes_a_standard_scaler():
+    model = train.MODELS["ridge"]()
+    assert "standardscaler" in model.named_steps
