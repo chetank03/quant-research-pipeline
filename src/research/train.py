@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.linear_model import Ridge
 
@@ -35,3 +36,20 @@ def walk_forward_predict(X, y, model_name, train_size, test_size):
         model.fit(X[train_idx], y[train_idx])
         preds[test_idx] = model.predict(X[test_idx])
     return preds
+
+
+def information_coefficient(preds, actual):
+    predicted = pd.Series(preds)
+    realized = pd.Series(actual)
+    valid = predicted.notna() & realized.notna()
+    if valid.sum() < 2:
+        return np.nan
+    return predicted[valid].rank().corr(realized[valid].rank())
+
+
+def compare_models(X, y, train_size, test_size):
+    results = {}
+    for name in MODELS:
+        preds = walk_forward_predict(X, y, name, train_size, test_size)
+        results[name] = {"ic": information_coefficient(preds, y), "preds": preds}
+    return results

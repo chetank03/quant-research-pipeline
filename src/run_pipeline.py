@@ -38,7 +38,11 @@ def run_for_ticker(ticker):
         print(f"{ticker}: not enough history, skipping")
         return
 
-    preds = train.walk_forward_predict(X, y, "ridge", train_size=TRAIN_WINDOW, test_size=TEST_WINDOW)
+    results = train.compare_models(X, y, TRAIN_WINDOW, TEST_WINDOW)
+    scored = {name: r["ic"] for name, r in results.items()}
+    best_model = max(scored, key=lambda name: scored[name] if not np.isnan(scored[name]) else -np.inf)
+    preds = results[best_model]["preds"]
+    print(f"{ticker} model comparison (IC): {scored} -> using {best_model}")
 
     window = combined.index[-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
