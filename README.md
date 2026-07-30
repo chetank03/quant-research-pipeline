@@ -1,5 +1,7 @@
 # quant-research-pipeline
 
+[![CI](https://github.com/chetank03/quant-research-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/chetank03/quant-research-pipeline/actions/workflows/ci.yml)
+
 A quant research pipeline covering data ingestion, feature engineering,
 walk-forward-validated model training, a C++/pybind11 execution simulator,
 execution-method comparison (immediate/TWAP/VWAP), a daily paper-trading
