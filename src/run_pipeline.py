@@ -37,7 +37,9 @@ ORDER_PCT_OF_VOLUME = 0.001
 
 def build_intraday_curve(ticker):
     try:
-        ingest.cache_intraday(ticker)
+        intraday_path = ingest.DATA_DIR / "intraday" / f"{ticker}.parquet"
+        if not intraday_path.exists():
+            ingest.cache_intraday(ticker)
         intraday_df = ingest.load_intraday(ticker)
         if intraday_df.empty or not intraday_df["Volume"].sum():
             raise ValueError("empty or all-zero intraday volume")
