@@ -42,8 +42,9 @@ pytest
 python -m src.run_pipeline
 ```
 
-This ingests daily data for a fixed ticker list, builds features, trains a
-walk-forward Ridge model, compares execution modes, and appends a paper
+This ingests daily data for a fixed ticker list, builds features, compares
+Ridge and GBRT via walk-forward Information Coefficient and uses the
+better model per ticker, compares execution modes, and appends a paper
 trade to `data/paper_log.csv`.
 
 ## Dashboard
