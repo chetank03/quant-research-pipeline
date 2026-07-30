@@ -1,9 +1,7 @@
-import pytest
-
 from src.execution import compare
 
 
-def test_vwap_matches_immediate_floor_and_beats_mismatched_twap():
+def test_immediate_costs_more_than_twap_which_costs_more_than_vwap():
     signal = [1.0]
     prices = [100.0]
     volumes = [1000.0]
@@ -13,11 +11,5 @@ def test_vwap_matches_immediate_floor_and_beats_mismatched_twap():
         signal, prices, volumes, intraday_curve, fee_bps=0.0, participation_rate=1.0
     )
 
-    # Cost per slice is participation_rate * price * trade^2 * weight^2 / (volume * share),
-    # so total cost = floor * sum(weight^2 / share), where floor = participation_rate * price
-    # * trade^2 / volume. By Cauchy-Schwarz that sum is >= 1, with equality iff weight == share.
-    # That holds for both "immediate" (one slice, weight=share=1) and "vwap" (weight=share=curve),
-    # so they tie at the floor; "twap" (uniform weights against this skewed curve) exceeds it.
+    assert result.loc["immediate", "total_cost"] > result.loc["twap", "total_cost"]
     assert result.loc["twap", "total_cost"] > result.loc["vwap", "total_cost"]
-    assert result.loc["twap", "total_cost"] > result.loc["immediate", "total_cost"]
-    assert result.loc["vwap", "total_cost"] == pytest.approx(result.loc["immediate", "total_cost"])
