@@ -73,7 +73,7 @@ def ic_significance(preds, actual, n_permutations=1000, seed=0):
         if abs(permuted_ic) >= abs(observed_ic):
             extreme_count += 1
 
-    return {"ic": observed_ic, "p_value": extreme_count / n_permutations}
+    return {"ic": observed_ic, "p_value": (extreme_count + 1) / (n_permutations + 1)}
 
 
 def select_hyperparameters(X, y, model_name, train_size, test_size):
