@@ -2,9 +2,11 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 MODELS = {
-    "ridge": lambda alpha=1.0: Ridge(alpha=alpha),
+    "ridge": lambda alpha=1.0: make_pipeline(StandardScaler(), Ridge(alpha=alpha)),
     "gbrt": lambda max_depth=3: GradientBoostingRegressor(max_depth=max_depth, random_state=0),
 }
 
