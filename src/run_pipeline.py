@@ -40,8 +40,8 @@ def build_intraday_curve(ticker):
             raise ValueError("empty intraday data")
         return intraday.build_volume_curve(intraday_df, n_buckets=5)
     except Exception as exc:
-        print(f"{ticker}: intraday fetch failed ({exc}), falling back to a flat curve")
-        return [1.0] * 5
+        print(f"{ticker}: intraday fetch failed ({exc}), falling back to a U-shaped curve")
+        return [30, 15, 10, 15, 30]
 
 
 def run_for_ticker(ticker):
