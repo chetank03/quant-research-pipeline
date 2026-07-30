@@ -54,7 +54,8 @@ def run_for_ticker(ticker):
     scored = {name: r["ic"] for name, r in results.items()}
     best_model = max(scored, key=lambda name: scored[name] if not np.isnan(scored[name]) else -np.inf)
     preds = results[best_model]["preds"]
-    print(f"{ticker} model comparison (IC): {scored} -> using {best_model}")
+    rounded_scores = {name: round(ic, 4) for name, ic in scored.items()}
+    print(f"{ticker} model comparison (IC): {rounded_scores} -> using {best_model}")
 
     window = combined.index[-20:]
     sample_prices = prices.loc[window, "Close"].tolist()
