@@ -9,7 +9,7 @@ import numpy as np
 # alone since that only guards `pip install`, not direct interpreter use).
 from src.execution import compare
 from src.paper_trading import run_daily
-from src.research import ingest, features, train
+from src.research import ingest, features, train, intraday
 
 TICKERS = ["SPY", "QQQ", "AAPL", "MSFT"]
 LOG_PATH = Path(__file__).resolve().parents[1] / "data" / "paper_log.csv"
@@ -32,6 +32,18 @@ TEST_WINDOW = 20
 ORDER_PCT_OF_VOLUME = 0.02
 
 
+def build_intraday_curve(ticker):
+    try:
+        ingest.cache_intraday(ticker)
+        intraday_df = ingest.load_intraday(ticker)
+        if intraday_df.empty:
+            raise ValueError("empty intraday data")
+        return intraday.build_volume_curve(intraday_df, n_buckets=5)
+    except Exception as exc:
+        print(f"{ticker}: intraday fetch failed ({exc}), falling back to a flat curve")
+        return [1.0] * 5
+
+
 def run_for_ticker(ticker):
     prices, combined, X, y = build_dataset(ticker)
     if len(y) < TRAIN_WINDOW + TEST_WINDOW:
@@ -48,7 +60,7 @@ def run_for_ticker(ticker):
     sample_prices = prices.loc[window, "Close"].tolist()
     sample_volumes = prices.loc[window, "Volume"].tolist()
     sample_signal = (np.sign(preds[-20:]) * np.array(sample_volumes) * ORDER_PCT_OF_VOLUME).tolist()
-    intraday_curve = [30, 15, 10, 15, 30]
+    intraday_curve = build_intraday_curve(ticker)
 
     comparison = compare.compare_execution_modes(
         sample_signal, sample_prices, sample_volumes, intraday_curve
